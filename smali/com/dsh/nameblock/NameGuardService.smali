@@ -323,6 +323,114 @@
     return-object p0
 .end method
 
+.method private dumpWindows()V
+    .registers 10
+
+    # DIAG: dump every window (diagnostic only)
+    :try_start_dw
+    invoke-virtual {p0}, Lcom/dsh/nameblock/NameGuardService;->getWindows()Ljava/util/List;
+
+    move-result-object v0
+
+    if-nez v0, :dw_done
+
+    invoke-interface {v0}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+
+    move-result-object v0
+
+    :dw_loop
+    invoke-interface {v0}, Ljava/util/Iterator;->hasNext()Z
+
+    move-result v1
+
+    if-eqz v1, :dw_done
+
+    invoke-interface {v0}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+
+    move-result-object v1
+
+    check-cast v1, Landroid/view/accessibility/AccessibilityWindowInfo;
+
+    if-nez v1, :dw_loop
+
+    # window type
+    invoke-virtual {v1}, Landroid/view/accessibility/AccessibilityWindowInfo;->getType()I
+
+    move-result v2
+
+    invoke-virtual {v1}, Landroid/view/accessibility/AccessibilityWindowInfo;->getRoot()Landroid/view/accessibility/AccessibilityNodeInfo;
+
+    move-result-object v3
+
+    if-nez v3, :dw_loop
+
+    # package name of the window root
+    invoke-virtual {v3}, Landroid/view/accessibility/AccessibilityNodeInfo;->getPackageName()Ljava/lang/CharSequence;
+
+    move-result-object v4
+
+    new-instance v5, Ljava/lang/StringBuilder;
+
+    invoke-direct {v5}, Ljava/lang/StringBuilder;-><init>()V
+
+    const-string v6, "type="
+
+    invoke-virtual {v5, v6}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {v5, v2}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    const-string v6, " pkg="
+
+    invoke-virtual {v5, v6}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {v5, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/CharSequence;)Ljava/lang/StringBuilder;
+
+    const-string v6, " text="
+
+    invoke-virtual {v5, v6}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    new-instance v6, Ljava/lang/StringBuilder;
+
+    invoke-direct {v6}, Ljava/lang/StringBuilder;-><init>()V
+
+    const/4 v7, 0x0
+
+    invoke-direct {p0, v3, v6, v7}, Lcom/dsh/nameblock/NameGuardService;->collect(Landroid/view/accessibility/AccessibilityNodeInfo;Ljava/lang/StringBuilder;I)V
+
+    invoke-virtual {v6}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object v6
+
+    const/16 v7, 0xa
+
+    const/16 v8, 0x7c
+
+    invoke-virtual {v6, v7, v8}, Ljava/lang/String;->replace(CC)Ljava/lang/String;
+
+    move-result-object v6
+
+    invoke-virtual {v5, v6}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {v5}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object v5
+
+    const-string v6, "acc-win"
+
+    invoke-static {p0, v6, v5}, Lcom/dsh/nameblock/Diag;->log(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)V
+
+    goto :dw_loop
+
+    :dw_done
+    :try_end_dw
+    .catchall {:try_start_dw .. :try_end_dw} :catchall_dw
+
+    return-void
+
+    :catchall_dw
+    return-void
+.end method
+
 .method private gatherCallText()Ljava/lang/String;
     .registers 6
 
@@ -548,6 +656,9 @@
 
     .line 100
     invoke-static {v1, v13, v9}, Lcom/dsh/nameblock/Diag;->log(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)V
+
+    # DIAG: dump every window (diagnostic only, does not affect the decision)
+    invoke-direct/range {p0 .. p0}, Lcom/dsh/nameblock/NameGuardService;->dumpWindows()V
 
     .line 104
     :cond_7a
